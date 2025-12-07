@@ -31,13 +31,15 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
         return (exchange, chain) -> {
             String path = exchange.getRequest().getURI().getPath();
 
-            // Allow /auth without authentication
             if (path.startsWith("/auth")) {
+                System.out.println("[JwtAuthFilter] ✅ Public endpoint: " + path);
                 return chain.filter(exchange);
             }
 
             String header = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            
             if (header == null || !header.startsWith("Bearer ")) {
+                System.out.println("[JwtAuthFilter] ❌ No Bearer token");
                 return unauthorized(exchange);
             }
 
@@ -54,24 +56,22 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
                 String userId = claims.get("id").toString();
                 String role = claims.get("role", String.class);
 
-                System.out.println("[JwtAuthFilter] Valid token => id=" + userId + ", role=" + role);
+                System.out.println("[JwtAuthFilter] ✅ Token valid - User: " + userId + ", Role: " + role);
 
-                // ✅ CORRECT WAY: Create a NEW request with headers
-                ServerHttpRequest modifiedRequest = exchange.getRequest()
-                        .mutate()
+                // Create new request with headers using proper builder pattern
+                ServerHttpRequest newRequest = exchange.getRequest().mutate()
                         .header("X-User-Id", userId)
                         .header("X-User-Role", role)
                         .build();
 
-                // ✅ Pass the NEW request to the filter chain
-                ServerWebExchange modifiedExchange = exchange.mutate()
-                        .request(modifiedRequest)
+                ServerWebExchange newExchange = exchange.mutate()
+                        .request(newRequest)
                         .build();
 
-                return chain.filter(modifiedExchange);
+                return chain.filter(newExchange);
 
             } catch (Exception e) {
-                e.printStackTrace();
+                System.out.println("[JwtAuthFilter] ❌ Token error: " + e.getMessage());
                 return unauthorized(exchange);
             }
         };

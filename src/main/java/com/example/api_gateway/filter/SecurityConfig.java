@@ -1,4 +1,4 @@
-package com.example.api_gateway.security;
+package com.example.api_gateway.filter;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
